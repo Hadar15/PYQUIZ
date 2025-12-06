@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PyAI Master{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="logo">
+                <span class="logo-text">Python Test</span>
+            </a>
+            
+            <ul class="nav-links-center" id="navLinksCenter">
+                <li><a href="{{ url_for('home') }}">Home</a></li>
+                {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('quiz') }}">Quiz</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('leaderboard') }}">Leaderboard</a></li>
+            </ul>
+            
+            <ul class="nav-links-right" id="navLinksRight">
+                {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('logout') }}" class="btn-logout">Logout ({{ current_user.nickname }})</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('register') }}">Register</a></li>
+                    <li><a href="{{ url_for('login') }}" class="btn-login">Login</a></li>
+                {% endif %}
+            </ul>
+            
+            <button class="mobile-toggle" id="mobileToggle">☰</button>
+        </div>
+    </nav>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    
+    <main class="container py-8">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer">
+        <p>Developed by <span class="highlight">Haidar Rafif Radithya</span></p>
+        <p>Mahasiswa semester 3 yang sedang fokus pada organisasi, asisten dosen, dan ingin mencoba pengalaman baru</p>
+    </footer>
+    
+    <script>
+        const mobileToggle = document.getElementById('mobileToggle');
+        const navLinksCenter = document.getElementById('navLinksCenter');
+        const navLinksRight = document.getElementById('navLinksRight');
+        
+        mobileToggle.addEventListener('click', () => {
+            navLinksCenter.classList.toggle('active');
+            navLinksRight.classList.toggle('active');
+        });
+    </script>
+    
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard - PyAI Master{% endblock %}
+
+{% block content %}
+<div class="leaderboard">
+    <div class="leaderboard-header">
+        <div class="logo-icon" style="margin: 0 auto 1rem;">🏆</div>
+        <h1>Leaderboard</h1>
+        <p style="color: #9ca3af; font-size: 1.125rem;">Top Python & AI Quiz Masters</p>
+    </div>
+
+    {% if users %}
+    <div class="card">
+        <table class="leaderboard-table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Player</th>
+                    <th style="text-align: right;">Total Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr {% if current_user.is_authenticated and user.id == current_user.id %}class="current-user"{% endif %}>
+                    <td>
+                        {% if loop.index == 1 %}
+                            <span style="font-size: 2rem;">🥇</span>
+                        {% elif loop.index == 2 %}
+                            <span style="font-size: 2rem;">🥈</span>
+                        {% elif loop.index == 3 %}
+                            <span style="font-size: 2rem;">🥉</span>
+                        {% else %}
+                            <span class="rank">#{{ loop.index }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="player-info">
+                            <div class="player-avatar">{{ user.nickname[0].upper() }}</div>
+                            <div>
+                                <div class="player-name">
+                                    {{ user.nickname }}
+                                    {% if current_user.is_authenticated and user.id == current_user.id %}
+                                        <span style="font-size: 0.75rem; background: rgba(59, 130, 246, 0.2); color: #3b82f6; padding: 0.25rem 0.5rem; border-radius: 12px; margin-left: 0.5rem;">You</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="score">{{ user.total_score }}</div>
+                        <div style="font-size: 0.75rem; color: #6b7280; text-align: right;">points</div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="temp-grid mt-4">
+        <div class="card text-center">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">👥</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #3b82f6; margin-bottom: 0.25rem;">{{ users|length }}</div>
+            <p style="color: #9ca3af;">Total Players</p>
+        </div>
+        <div class="card text-center">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎯</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #3b82f6; margin-bottom: 0.25rem;">{{ users[0].total_score if users else 0 }}</div>
+            <p style="color: #9ca3af;">Highest Score</p>
+        </div>
+        <div class="card text-center">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📈</div>
+            <div style="font-size: 2rem; font-weight: 700; color: #3b82f6; margin-bottom: 0.25rem;">{{ (users|sum(attribute='total_score') / users|length)|round|int if users else 0 }}</div>
+            <p style="color: #9ca3af;">Average Score</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="card text-center" style="padding: 4rem 2rem;">
+        <div style="font-size: 4rem; margin-bottom: 1rem;">📊</div>
+        <h3 style="font-size: 1.75rem; margin-bottom: 0.5rem;">No Players Yet</h3>
+        <p style="color: #9ca3af; margin-bottom: 2rem;">Be the first to join and compete!</p>
+        {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Register Now</a>
+        {% else %}
+            <a href="{{ url_for('quiz') }}" class="btn btn-primary">Start Quiz</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if current_user.is_authenticated %}
+    <div class="card text-center mt-4">
+        <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Ready to Climb Higher?</h3>
+        <p style="color: #9ca3af; margin-bottom: 1.5rem;">Take more quizzes and improve your ranking!</p>
+        <a href="{{ url_for('quiz') }}" class="btn btn-primary">Take Quiz Now →</a>
+    </div>
+    {% else %}
+    <div class="card text-center mt-4">
+        <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Join the Competition!</h3>
+        <p style="color: #9ca3af; margin-bottom: 1.5rem;">Register now to compete with other learners</p>
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Register</a>
+            <a href="{{ url_for('login') }}" class="btn btn-secondary">Login</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

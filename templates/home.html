@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Python Test{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Python Test</h1>
+    <p>Test your knowledge in Python programming</p>
+    
+    {% if not current_user.is_authenticated %}
+    <div>
+        <a href="{{ url_for('register') }}" class="btn btn-primary">Get Started</a>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary">Login</a>
+    </div>
+    {% else %}
+    <div>
+        <a href="{{ url_for('quiz') }}" class="btn btn-primary">Start Quiz Now</a>
+    </div>
+    {% endif %}
+</section>
+
+<div class="weather-widget card">
+    <div class="weather-two-column">
+        <div class="datetime-section">
+            <h2>Waktu & Suhu Hari Ini</h2>
+            <div id="datetimeDisplay" class="datetime-display">
+                <div class="datetime-info">
+                    <div class="day-name" id="dayName">-</div>
+                    <div class="full-date" id="fullDate">-</div>
+                    <div class="current-time" id="currentTime">-</div>
+                </div>
+                <div class="today-temp-info">
+                    <div class="temp-label">Suhu Siang</div>
+                    <div class="temp-value" id="todayDayTemp">-°C</div>
+                    <div class="temp-label mt-2">Suhu Malam</div>
+                    <div class="temp-value" id="todayNightTemp">-°C</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="weather-section">
+            <h2>Weather Information</h2>
+            <p>Check the weather in your city</p>
+            
+            <div class="search-box">
+                <input type="text" id="cityInput" class="form-input" placeholder="Enter city name (e.g., London, New York)">
+                <button id="getWeatherBtn" class="btn btn-primary">Get Weather</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingSpinner" class="hidden text-center">
+        <div class="spinner"></div>
+        <p>Fetching weather data</p>
+    </div>
+
+    <div id="errorMessage" class="hidden alert alert-error"></div>
+
+    <div id="weatherDisplay" class="hidden weather-display">
+        <div class="weather-current">
+            <div class="weather-info">
+                <h3 id="cityName"></h3>
+                <p id="currentDate"></p>
+            </div>
+            <div id="weatherIcon" class="weather-icon"></div>
+        </div>
+        
+        <div class="temp-grid">
+            <div class="temp-box">
+                <label>Day Temperature</label>
+                <div id="dayTemp" class="value"></div>
+            </div>
+            <div class="temp-box">
+                <label>Night Temperature</label>
+                <div id="nightTemp" class="value"></div>
+            </div>
+        </div>
+
+        <div class="temp-grid">
+            <div class="temp-box">
+                <label>Humidity</label>
+                <div id="humidity" class="value"></div>
+            </div>
+            <div class="temp-box">
+                <label>Wind Speed</label>
+                <div id="windSpeed" class="value"></div>
+            </div>
+            <div class="temp-box">
+                <label>Condition</label>
+                <div id="description" class="value"></div>
+            </div>
+        </div>
+
+        <h3 class="mt-4 mb-4">Perkiraan 3 Hari (Kemarin, Hari Ini, dan Besok)</h3>
+        <div id="forecastContainer" class="temp-grid"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const cityInput = document.getElementById('cityInput');
+    const getWeatherBtn = document.getElementById('getWeatherBtn');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const errorMessage = document.getElementById('errorMessage');
+    const weatherDisplay = document.getElementById('weatherDisplay');
+    
+    function updateDateTime() {
+        fetch('/api/current_datetime')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('dayName').textContent = data.day;
+                document.getElementById('fullDate').textContent = data.full_date;
+                document.getElementById('currentTime').textContent = data.time;
+            })
+            .catch(error => console.error('Error fetching datetime:', error));
+    }
+    
+    function updateTodayTemperature() {
+        fetch('/api/today_temperature', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ city: 'jakarta' })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (!data.error) {
+                document.getElementById('todayDayTemp').textContent = data.temp_day + '°C';
+                document.getElementById('todayNightTemp').textContent = data.temp_night + '°C';
+            }
+        })
+        .catch(error => console.error('Error fetching temperature:', error));
+    }
+    
+    updateDateTime();
+    updateTodayTemperature();
+    setInterval(updateDateTime, 1000);
+    setInterval(updateTodayTemperature, 300000);
+
+    getWeatherBtn.addEventListener('click', getWeather);
+    cityInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') getWeather();
+    });
+
+    async function getWeather() {
+        const city = cityInput.value.trim();
+        
+        if (!city) {
+            showError('Masukkan nama kota (contoh: Jakarta, London, Tokyo)');
+            return;
+        }
+
+        hideAll();
+        loadingSpinner.classList.remove('hidden');
+
+        try {
+            const response = await fetch('/api/weather', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ city: city })
+            });
+
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Gagal mengambil data cuaca');
+            }
+
+            displayWeather(data);
+            
+        } catch (error) {
+            showError(error.message || 'Gagal mengambil data cuaca');
+        } finally {
+            loadingSpinner.classList.add('hidden');
+        }
+    }
+
+    function displayWeather(data) {
+        hideAll();
+
+        if (!data.list || data.list.length === 0) {
+            showError('Data cuaca tidak tersedia');
+            return;
+        }
+
+        const current = data.list[0];
+        
+        document.getElementById('cityName').textContent = data.city_name || 'Unknown City';
+        
+        const today = new Date();
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+        document.getElementById('currentDate').textContent = 
+            `${days[today.getDay()]}, ${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
+
+        document.getElementById('weatherIcon').textContent = getWeatherIcon(current.weather[0].main);
+        document.getElementById('dayTemp').textContent = Math.round(current.main.temp) + '°C';
+        document.getElementById('nightTemp').textContent = Math.round(current.main.temp_min) + '°C';
+        document.getElementById('humidity').textContent = current.main.humidity + '%';
+        document.getElementById('windSpeed').textContent = current.wind.speed + ' m/s';
+        document.getElementById('description').textContent = current.weather[0].description;
+
+        displayForecast(data.list);
+        weatherDisplay.classList.remove('hidden');
+    }
+
+    function displayForecast(forecastList) {
+        const forecastContainer = document.getElementById('forecastContainer');
+        forecastContainer.innerHTML = '';
+
+        // Get yesterday, today, tomorrow forecasts
+        const now = new Date();
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        
+        const today = new Date(now);
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+
+        const targetDates = [
+            { label: 'Kemarin', date: yesterday },
+            { label: 'Hari Ini', date: today },
+            { label: 'Besok', date: tomorrow }
+        ];
+
+        targetDates.forEach(target => {
+            // Find forecast closest to target date at noon
+            let closestForecast = null;
+            let minDiff = Infinity;
+
+            forecastList.forEach(forecast => {
+                const forecastDate = new Date(forecast.dt * 1000);
+                const targetNoon = new Date(target.date);
+                targetNoon.setHours(12, 0, 0, 0);
+                
+                const diff = Math.abs(forecastDate - targetNoon);
+                
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closestForecast = forecast;
+                }
+            });
+
+            if (closestForecast) {
+                const card = document.createElement('div');
+                card.className = 'temp-box text-center';
+                card.innerHTML = `
+                    <p>${target.label}</p>
+                    <div style="font-size: 2.5rem;">${getWeatherIcon(closestForecast.weather[0].main)}</div>
+                    <p class="value">${Math.round(closestForecast.main.temp)}°C</p>
+                    <p>${closestForecast.weather[0].description}</p>
+                `;
+                forecastContainer.appendChild(card);
+            }
+        });
+    }
+
+    function getWeatherIcon(weather) {
+        const icons = {
+            'Clear': '☀️',
+            'Clouds': '☁️',
+            'Rain': '🌧️',
+            'Drizzle': '🌦️',
+            'Thunderstorm': '⛈️',
+            'Snow': '❄️',
+            'Mist': '🌫️',
+            'Fog': '🌫️',
+            'Haze': '🌫️'
+        };
+        return icons[weather] || '🌤️';
+    }
+
+    function showError(message) {
+        hideAll();
+        errorMessage.classList.remove('hidden');
+        errorMessage.textContent = message;
+    }
+
+    function hideAll() {
+        loadingSpinner.classList.add('hidden');
+        errorMessage.classList.add('hidden');
+        weatherDisplay.classList.add('hidden');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz - PyAI Master{% endblock %}
+
+{% block content %}
+<div class="quiz-container">
+    <div class="quiz-header">
+        <div>
+            <h1 style="font-size: 2rem; font-weight: 700; color: #3b82f6; margin-bottom: 0.25rem;">Python & AI Quiz</h1>
+            <p style="color: #9ca3af;">Test your knowledge and earn points!</p>
+        </div>
+        <div class="score-display">
+            <div class="label">Skor Quiz Ini</div>
+            <div id="totalScore" class="value">0</div>
+        </div>
+    </div>
+
+    <div id="loadingState" class="text-center">
+        <div class="spinner"></div>
+        <p style="color: #9ca3af;">Loading question...</p>
+    </div>
+
+    <div id="questionContainer" class="hidden question-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <span class="question-number">Question <span id="questionNumber">1</span> (Unlimited Mode)</span>
+            <span style="color: #9ca3af; font-size: 0.875rem;">+10 points per correct answer</span>
+        </div>
+
+        <h2 id="questionText" class="question-text"></h2>
+
+        <div id="optionsContainer" class="options"></div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+            <button id="submitBtn" class="btn btn-primary" style="flex: 1;" disabled>Submit Answer</button>
+            <button id="exitQuizBtn" class="btn btn-secondary" style="flex: 0 0 auto;">Exit Quiz</button>
+        </div>
+    </div>
+
+    <div id="resultContainer" class="hidden">
+        <div id="correctResult" class="hidden text-center" style="padding: 3rem 0;">
+            <div style="font-size: 5rem; margin-bottom: 1rem;">🎉</div>
+            <h3 style="font-size: 2rem; color: #22c55e; margin-bottom: 1rem;">Correct!</h3>
+            <p style="font-size: 1.125rem; color: #9ca3af;">You earned <span style="color: #3b82f6; font-weight: 700;">+10 points</span></p>
+            <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+                <button id="nextCorrectBtn" class="btn btn-primary">Next Question →</button>
+                <button id="exitCorrectBtn" class="btn btn-secondary">Exit Quiz</button>
+            </div>
+        </div>
+
+        <div id="incorrectResult" class="hidden text-center" style="padding: 3rem 0;">
+            <div style="font-size: 5rem; margin-bottom: 1rem;">❌</div>
+            <h3 style="font-size: 2rem; color: #ef4444; margin-bottom: 1.5rem;">Incorrect</h3>
+            <div class="card" style="max-width: 500px; margin: 0 auto 2rem;">
+                <p style="color: #9ca3af; font-size: 0.875rem; margin-bottom: 0.5rem;">The correct answer is:</p>
+                <p id="correctAnswerText" style="color: #3b82f6; font-weight: 700; font-size: 1.125rem;"></p>
+            </div>
+            <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+                <button id="nextIncorrectBtn" class="btn btn-primary">Next Question →</button>
+                <button id="exitIncorrectBtn" class="btn btn-secondary">Exit Quiz</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentQuestion = null;
+    let selectedAnswer = null;
+    let questionCount = 0;
+
+    const loadingState = document.getElementById('loadingState');
+    const questionContainer = document.getElementById('questionContainer');
+    const resultContainer = document.getElementById('resultContainer');
+    const correctResult = document.getElementById('correctResult');
+    const incorrectResult = document.getElementById('incorrectResult');
+    
+    const totalScoreElement = document.getElementById('totalScore');
+    const questionNumberElement = document.getElementById('questionNumber');
+    const questionTextElement = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const submitBtn = document.getElementById('submitBtn');
+    const nextCorrectBtn = document.getElementById('nextCorrectBtn');
+    const nextIncorrectBtn = document.getElementById('nextIncorrectBtn');
+    const correctAnswerText = document.getElementById('correctAnswerText');
+
+    async function initQuiz() {
+        // Reset score display for new quiz session
+        totalScoreElement.textContent = '0';
+        await loadQuestion();
+    }
+
+    async function loadQuestion() {
+        loadingState.classList.remove('hidden');
+        questionContainer.classList.add('hidden');
+        resultContainer.classList.add('hidden');
+
+        try {
+            const response = await fetch('/api/get_question');
+            const data = await response.json();
+            
+            currentQuestion = data;
+            selectedAnswer = null;
+
+            questionNumberElement.textContent = data.question_number;
+            questionTextElement.textContent = data.question;
+            
+            optionsContainer.innerHTML = '';
+            data.options.forEach((option, index) => {
+                const optionElement = createOptionElement(option, index);
+                optionsContainer.appendChild(optionElement);
+            });
+
+            submitBtn.disabled = true;
+            loadingState.classList.add('hidden');
+            questionContainer.classList.remove('hidden');
+
+        } catch (error) {
+            console.error('Error loading question:', error);
+            alert('Failed to load question. Please try again.');
+        }
+    }
+
+    function createOptionElement(option, index) {
+        const div = document.createElement('div');
+        div.className = 'option';
+        div.innerHTML = `
+            <div class="option-letter">${String.fromCharCode(65 + index)}</div>
+            <span>${option}</span>
+        `;
+        
+        div.addEventListener('click', () => selectOption(div, option));
+        return div;
+    }
+
+    function selectOption(element, answer) {
+        document.querySelectorAll('.option').forEach(card => {
+            card.classList.remove('selected');
+        });
+
+        element.classList.add('selected');
+        selectedAnswer = answer;
+        submitBtn.disabled = false;
+    }
+
+    async function submitAnswer() {
+        if (!selectedAnswer) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Checking...';
+
+        try {
+            const response = await fetch('/api/submit_answer', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    question_id: currentQuestion.id,
+                    answer: selectedAnswer
+                })
+            });
+
+            const data = await response.json();
+            // Update display with current quiz session score
+            totalScoreElement.textContent = data.current_quiz_score;
+
+            questionContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+
+            if (data.is_correct) {
+                correctResult.classList.remove('hidden');
+                incorrectResult.classList.add('hidden');
+            } else {
+                correctResult.classList.add('hidden');
+                incorrectResult.classList.remove('hidden');
+                correctAnswerText.textContent = data.correct_answer;
+            }
+
+        } catch (error) {
+            console.error('Error submitting answer:', error);
+            alert('Failed to submit answer. Please try again.');
+        } finally {
+            submitBtn.textContent = 'Submit Answer';
+        }
+    }
+
+    async function exitQuiz() {
+        const confirmed = confirm('Apakah Anda yakin ingin keluar dari quiz? Skor Anda akan disimpan.');
+        if (!confirmed) return;
+        
+        try {
+            const response = await fetch('/api/exit_quiz', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                alert(`Quiz selesai! Skor sesi ini: ${data.session_score}\nSkor terbaik Anda: ${data.final_score}`);
+                window.location.href = '/leaderboard';
+            }
+        } catch (error) {
+            console.error('Error exiting quiz:', error);
+            alert('Gagal keluar dari quiz. Skor tetap tersimpan.');
+            window.location.href = '/';
+        }
+    }
+
+    submitBtn.addEventListener('click', submitAnswer);
+    nextCorrectBtn.addEventListener('click', loadQuestion);
+    nextIncorrectBtn.addEventListener('click', loadQuestion);
+    
+    document.getElementById('exitQuizBtn').addEventListener('click', exitQuiz);
+    document.getElementById('exitCorrectBtn').addEventListener('click', exitQuiz);
+    document.getElementById('exitIncorrectBtn').addEventListener('click', exitQuiz);
+
+    initQuiz();
+</script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Register - PyAI Master{% endblock %}
+
+{% block content %}
+<div style="max-width: 450px; margin: 4rem auto;">
+    <div class="card">
+        <div class="text-center mb-6">
+            <div class="logo-icon" style="margin: 0 auto 1rem;">📝</div>
+            <h1 style="font-size: 2.5rem; font-weight: 800; color: #3b82f6; margin-bottom: 0.5rem;">Create Account</h1>
+            <p style="color: #9ca3af;">Join PyAI Master and start learning</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}">
+            <div class="form-group">
+                <label class="form-label" for="username">Username *</label>
+                <input type="text" name="username" id="username" class="form-input" placeholder="Choose a username" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="nickname">Nickname *</label>
+                <input type="text" name="nickname" id="nickname" class="form-input" placeholder="Your display name" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password *</label>
+                <input type="password" name="password" id="password" class="form-input" placeholder="Create a password" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="confirm_password">Confirm Password *</label>
+                <input type="password" name="confirm_password" id="confirm_password" class="form-input" placeholder="Confirm your password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+
+            <div class="text-center mt-4">
+                <p style="color: #9ca3af;">
+                    Already have an account? 
+                    <a href="{{ url_for('login') }}" style="color: #3b82f6; text-decoration: none; font-weight: 600;">Login here</a>
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
